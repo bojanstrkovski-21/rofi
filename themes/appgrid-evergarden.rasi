@@ -1,0 +1,203 @@
+/**
+ * appgrid-evergarden.rasi — AppGrid layout, Evergarden "fall" palette
+ *
+ * Same theme as appgrid.rasi (same widgets, spacing, centering, the
+ * category-truncation and catbar-height fixes — see memory/DECISIONS.md)
+ * with only the color tokens swapped: AppGrid's sampled screenshot
+ * palette replaced by the "fall" variant of the Evergarden colorscheme
+ * (github.com/everviolet/nvim, palette source:
+ * lua/evergarden/palettes/fall.lua — MIT licensed):
+ *
+ *   base #232a2e  mantle #1c2225  crust #171c1f  surface2 #4a585c
+ *   text #f8f9e8  subtext0 #96b4aa
+ *   red #f57f82  orange #f7a182  yellow #f5d098  green #cbe3b3  ...
+ *
+ * `orange` was picked as the accent — it's the "fall" palette's most
+ * autumnal hue. Swap the `accent`/`accent-bg`/`accent-bg2` tokens below
+ * for `red` (#f57f82) or `yellow` (#f5d098) from the same file for a
+ * different mood without touching anything else.
+ *
+ * Categories in this fork are separate Mode structs (drun_all_mode,
+ * drun_accessories_mode, ...), each MODE_TYPE_SWITCHER, so they render
+ * through rofi's stock `mode-switcher` widget — no custom element name
+ * needed. Style it and you've styled the category bar.
+ * (source: ~/DATA/rofi/include/modes/drun-categories.h,
+ * source/modes/drun-categories.c)
+ *
+ * ---- Wire-up: add to config.rasi ----
+ *
+ * configuration {
+ *     modi: "Apps,Accessories,Development,Graphics,Multimedia,Office,System,Settings,Internet";
+ *     show-icons: true;
+ *     @theme "appgrid-evergarden"
+ * }
+ *
+ * // Alt+Shift+1-9 quick-jump to a category (matches available_categories[]
+ * // and the custom_key 10-18 handling in drun_mode_result)
+ * kb-custom-11: "Alt+shift+1";
+ * kb-custom-12: "Alt+shift+2";
+ * kb-custom-13: "Alt+shift+3";
+ * kb-custom-14: "Alt+shift+4";
+ * kb-custom-15: "Alt+shift+5";
+ * kb-custom-16: "Alt+shift+6";
+ * kb-custom-17: "Alt+shift+7";
+ * kb-custom-18: "Alt+shift+8";
+ * kb-custom-19: "Alt+shift+9";
+ */
+
+* {
+    bg0:        #171c1fd9;              /* Evergarden fall `crust` — darkest bg tone, 85% opaque (same alpha convention as appgrid.rasi); let your compositor (picom/Hyprland) blur it */
+    fg0:        #b3e3ca;                /* Evergarden fall `text` — primary text */
+    fg1:        #96b4aa;                /* Evergarden fall `subtext0` — secondary text / placeholder / unselected category label */
+    accent:     #f5d098;                /* Evergarden fall `orange` — the palette's */
+    /*autumn-signature hue; swap for `red`(#f57f82) or `yellow`(#f5d098) for a different mood */
+    accent-bg:  rgba(179, 227, 202, 30%); /* selected-state tint — accent at low opacity, not a flat fill */
+    accent-2:     #6c8cff;
+    accent-3:     #d2bdf3;
+    accent-bg2: rgba(245, 208, 152, 8%);  /* faint tint under every category button, not just the selected one */
+    accent-bg3:  rgba(58, 81, 93, 40%);
+    border:     #4a585c;                /* Evergarden fall `surface2` — hairline / dividers */
+    btn-txt-clr: #58686d;
+    placeholder-clr: #4a585c;
+
+    background-color: transparent;
+    text-color:        @fg0;
+    font:              "Inter Medium 11";
+}
+
+configuration {
+    me-select-entry:            "MousePrimary";
+    me-accept-entry:            "!MousePrimary";
+    cursor:                     pointer;
+    hover-select:               true;
+    show-icons:                 true;
+
+}
+
+window {
+    width:            900px;   /* widened from 820px so the 9 full category labels (expand:false now) have room without wrapping/clipping */
+    background-color: @bg0;
+    border:            1px;
+    border-color:     @border;
+    border-radius:    20px;
+    padding:          20px;
+    location:         center;
+    anchor:           center;
+}
+
+mainbox {
+    children:          [ inputbar, catbar, listview ];
+    spacing:           14px;
+    background-color:  transparent;
+}
+
+/* ---- search bar ----
+ * AppGrid doesn't box the search field — icon + placeholder sit flush on
+ * the window bg, with a hairline separator below instead. No @bg1 box
+ * here on purpose (the old draft had one; dropped to match).
+ */
+inputbar {
+    padding:          4px 0px 4px 2px;
+    margin:           0px;
+    background-color: transparent;
+    border-color:     @border;
+    spacing:          0px ;
+    border:           0px 0px 1px 0px;
+    children:         [ "prompt", "entry" ];
+}
+
+prompt {
+    expand:      false;
+    vertical-align: 0.0;
+    text-color:       @accent-3;
+    font:             "Inter Medium Italic 12";
+    border:        0px 0px 1px 0px;
+    border-radius: 10px;
+    border-color:  var(accent-3);
+    padding:       0px 6px 3px 6px;
+    margin:        0px 6px 4px 0px;
+}
+
+entry {
+    placeholder:       "Search apps…";
+    placeholder-color: @placeholder-clr;
+    text-color:        @fg0;
+    vertical-align:    0.3;
+    font:             "Inter Medium Italic 12";
+}
+
+/* ---- category bar == mode-switcher (one button per Mode struct) ----
+ * mode-switcher itself has expand:false (sizes to its buttons' combined
+ * width, not the full row) and sits between two expand:true spacer
+ * boxes in `catbar` — the "dummy widget" centering trick from
+ * `man rofi-theme` ("Advanced box packing"). That's what centers the
+ * category row instead of it hugging the left edge.
+ */
+catbar {
+    expand:            false;   /* mainbox is vertical — without this catbar (a generic box) defaults to filling all leftover height down to the listview, and the selected button's fill stretches with it */
+    orientation:       horizontal;
+    children:          [ catbar-left, mode-switcher, catbar-right ];
+    margin:            2px 0 4px 0;
+    background-color:  transparent;
+}
+catbar-left {
+    expand: true;
+}
+catbar-right {
+    expand: true;
+}
+mode-switcher {
+    expand:            false;
+    spacing:           3px;
+    background-color:  transparent;
+}
+button {
+    expand:            false;   /* size to its own label instead of an equal 1/9th share of the bar — that's what was truncating "Accessories"/"Multimedia" etc. to "..." */
+    padding:           2px 8px 3px 8px;
+    margin-bottom:     6px;
+    border-radius:     10px;
+    text-color:        @btn-txt-clr;
+    font:              "Inter Medium Italic 12";
+}
+
+button normal.normal {
+    background-color:  @accent-bg2;
+}
+
+button selected.normal {
+    background-color: @accent-bg3;
+    text-color:       @accent;
+}
+
+/* ---- app grid ---- */
+listview {
+    layout:            vertical;
+    columns:           5;
+    lines:             4;
+    spacing:           14px 18px;
+    fixed-height:      true;
+    background-color:  transparent;
+}
+element {
+    orientation:       vertical;
+    padding:           12px 6px;
+    border-radius:     14px;
+    background-color:  transparent;
+}
+element normal.normal {
+    text-color: @fg0;
+}
+element selected.normal {
+    background-color: @accent-bg3;
+    text-color:       @accent-2;
+}
+element-icon {
+    size:              64px;
+    horizontal-align:  0.5;
+}
+element-text {
+    horizontal-align:  0.5;
+    text-color:        inherit;
+    font:              "Inter Medium 11";
+    padding:           6px 0 0 0;
+}

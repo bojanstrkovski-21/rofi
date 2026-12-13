@@ -1,0 +1,180 @@
+/*******************************************************************************
+* ROFI Color theme
+* User: killertofus
+* Copyright: killertofus
+ ********************************************************************************/
+
+@theme "default"
+
+
+
+
+* {
+    selected-normal-foreground:  rgba ( 255, 147, 5, 100 % );
+    foreground:                  rgba ( 196, 203, 212, 100 % );
+    normal-foreground:           @foreground;
+    alternate-normal-background: rgba ( 45, 48, 59, 1 % );
+    red:                         rgba ( 220, 50, 47, 100 % );
+    selected-urgent-foreground:  rgba ( 249, 249, 249, 100 % );
+    blue:                        rgba ( 38, 139, 210, 100 % );
+    urgent-foreground:           rgba ( 204, 102, 102, 100 % );
+    alternate-urgent-background: rgba ( 75, 81, 96, 90 % );
+    active-foreground:           rgba ( 101, 172, 255, 100 % );
+    lightbg:                     rgba ( 238, 232, 213, 100 % );
+    selected-active-foreground:  rgba ( 249, 249, 249, 100 % );
+    alternate-active-background: rgba ( 45, 48, 59, 88 % );
+    background:                  rgba ( 45, 48, 59, 88 % );
+    alternate-normal-foreground: @foreground;
+    normal-background:           rgba ( 45, 48, 59, 1 % );
+    normal-background2:          rgba ( 45, 48, 59, 17 % );
+    normal-background3:          rgba ( 45, 48, 59, 50 % );
+    normal-background0:          rgba ( 45, 48, 59, 0 % );
+    lightfg:                     rgba ( 88, 104, 117, 100 % );
+    selected-normal-background:  rgba ( 24, 26, 32, 100 % );
+    selected-normal-background2:  rgba ( 24, 26, 32, 40 % );
+    selected-normal-background4:  rgba ( 24, 26, 32, 30 % );
+    selected-normal-background3:  rgba ( 24, 26, 32, 75 % );
+    selected-normal-background5:  rgba ( 24, 26, 32, 25 % );
+    border-color:                rgba ( 124, 131, 137, 100 % );
+    spacing:                     2;
+    separatorcolor:              rgba ( 45, 48, 59, 1 % );
+    urgent-background:           rgba ( 45, 48, 59, 15 % );
+    selected-urgent-background:  rgba ( 165, 66, 66, 100 % );
+    alternate-urgent-foreground: @urgent-foreground;
+    background-color:            rgba ( 0, 0, 0, 0 % );
+    alternate-active-foreground: @active-foreground;
+    active-background:           rgba ( 29, 31, 33, 17 % );
+    selected-active-background:  rgba ( 26, 28, 35, 100 % );
+    padding: 0;
+    margin: 0;
+    border-radius: 15px;
+}
+
+configuration {
+    me-select-entry:            "MousePrimary";
+    me-accept-entry:            "!MousePrimary";
+    cursor:                     pointer;
+    hover-select:               true;
+    show-icons: true;
+    kb-custom-1: "Alt+1";
+    kb-custom-2: "Alt+2";
+    kb-custom-3: "Alt+3";
+    kb-custom-4: "Alt+4";
+    kb-custom-5: "Alt+5";
+    kb-custom-6: "Alt+6";
+    kb-custom-7: "Alt+7";
+    kb-custom-8: "Alt+8";
+    drun-show-actions:          true;
+}
+
+window {
+    
+    background: transparent;
+    border:           1;
+    location:  north;
+    anchor: north;
+    y-offset: 70px;
+    width: 1400px;
+    border-color: @border-color;
+    border-radius: 15px;
+    children:         [ mainbox ];
+}
+mainbox {
+    background-color: @normal-background3;
+    border-radius: 15px;
+    children:         [ inputbar, listview, mode-switcher ];
+    margin: 0px;
+    padding: 0px;
+}
+
+/* Mode switcher (category buttons) */
+mode-switcher {
+    border:       1px dash 0px 0px;
+    border-color: @border-color;
+    padding:      8px;
+    spacing:      5px;
+}
+
+button {
+    cursor:          pointer;
+    spacing:         0;
+    text-color:      @selected-normal-foreground;
+    background-color: @selected-normal-background5;
+    padding:         8px;
+    border-radius:   15px;
+}
+
+button selected {
+    background-color: @selected-normal-background3;
+    text-color:       @selected-normal-foreground;
+}
+
+listview {
+    margin: 0px;
+    columns:       6;
+    lines:         6;
+    padding:       7px 0px 0px 0px;
+    scrollbar:     true;
+    spacing:       2px;
+    fixed-height:  0;
+    fixed-columns: true;
+}
+
+inputbar {
+    padding:    3px ;
+    margin:    0px 0px 0px 0px;
+    children:   [ "prompt","entry" ];
+}
+
+entry {
+    cursor:            text;
+    padding:           8px;
+    margin: 3px 0px 0px 5px;
+    border-radius: 10px;
+}
+
+prompt {
+    padding: 8px;
+    margin: 3px 3px 0px 0.5px;
+    border-radius: 10px;
+}
+
+element {
+    padding: 8px ;
+    cursor:  pointer;
+    border:  0;
+    border-radius: 15px;
+    orientation: vertical;
+    children: [ element-icon, element-text ];
+    highlight: bold;
+}
+
+element-icon {
+    background-color: transparent;
+    cursor:           inherit;
+    text-color:       inherit;
+    size:             40px;
+    horizontal-align: 0.5;
+    padding: 0;
+    margin: 0;
+}
+
+element-text {
+    background-color: transparent;
+    cursor:           inherit;
+    text-color:       inherit;
+    horizontal-align: 0.5;
+    vertical-align:   0.5;
+    font:             "Inter Display Medium 12";
+}
+
+element selected.normal {
+    background-color: @selected-normal-background4;
+    text-color:       @selected-normal-foreground;
+}
+
+element selected.active {
+    background-color: @selected-normal-background4;
+    text-color:       @selected-normal-foreground;
+}
+

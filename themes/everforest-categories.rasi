@@ -142,6 +142,7 @@ window {
     padding:          5;
     background-color: var(background);
     border:           1;
+    location:  north;
     anchor: north;
     y-offset: 70px;
     width: 1400px;

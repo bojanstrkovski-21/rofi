@@ -1,0 +1,176 @@
+/**
+ * appgrid.rasi — AppGrid-inspired theme (dark mode) for the drun-categories fork
+ *
+ * Modeled on github.com/xarbit/plasma6-applet-appgrid (the KDE Plasma 6
+ * applet), specifically images/launcher-main-dark.png — colours below were
+ * picked directly from that screenshot's pixels (see memory/DECISIONS.md
+ * for the sampled values and how they map to the tokens here), not
+ * guessed. That applet is a full launcher (its own header-action icons,
+ * favourites, drill-down folders); this theme only reproduces what a rofi
+ * `drun`-style theme actually has: search bar, category tabs, icon grid.
+ *
+ * Categories in this fork are separate Mode structs (drun_all_mode,
+ * drun_accessories_mode, ...), each MODE_TYPE_SWITCHER, so they render
+ * through rofi's stock `mode-switcher` widget — no custom element name
+ * needed. Style it and you've styled the category bar.
+ * (source: ~/DATA/rofi/include/modes/drun-categories.h,
+ * source/modes/drun-categories.c)
+ *
+ * ---- Wire-up: add to config.rasi ----
+ *
+ * configuration {
+ *     modi: "Apps,Accessories,Development,Graphics,Multimedia,Office,System,Settings,Internet";
+ *     show-icons: true;
+ *     @theme "appgrid"
+ * }
+ *
+ * // Alt+Shift+1-9 quick-jump to a category (matches available_categories[]
+ * // and the custom_key 10-18 handling in drun_mode_result)
+ * kb-custom-11: "Alt+shift+1";
+ * kb-custom-12: "Alt+shift+2";
+ * kb-custom-13: "Alt+shift+3";
+ * kb-custom-14: "Alt+shift+4";
+ * kb-custom-15: "Alt+shift+5";
+ * kb-custom-16: "Alt+shift+6";
+ * kb-custom-17: "Alt+shift+7";
+ * kb-custom-18: "Alt+shift+8";
+ * kb-custom-19: "Alt+shift+9";
+ */
+
+* {
+    bg0:        #141618d9;              /* window bg — sampled from AppGrid's dark screenshot (~85% opaque near-black); let your compositor (picom/Hyprland) blur it */
+    fg0:        #eaeaf0;                /* primary text */
+    fg1:        #9a9aa5;                /* secondary text / placeholder / unselected category label */
+    accent:     #6c8cff;                /* swap for whatever your Plasma/system accent colour is */
+    accent-bg:  rgba(58, 81, 93, 40%);
+    /*accent-bg:  rgba(108, 140, 255, 18%);*/ /* selected-state tint — accent at low opacity, not a flat fill (AppGrid's selected pill is a translucent tint over the window bg, not solid) */
+    accent-bg2: rgba(108, 140, 255, 5%); 
+    border:     #3a3a41;                /* hairline — sampled from the 1px edge AppGrid draws around the window and under the search row */
+
+    background-color: transparent;
+    text-color:        @fg0;
+    font:              "Inter 11";
+}
+
+configuration {
+    me-select-entry:            "MousePrimary";
+    me-accept-entry:            "!MousePrimary";
+    cursor:                     pointer;
+    hover-select:               true;
+    show-icons:                 true;
+}
+
+window {
+    width:            900px;   /* widened from 820px so the 9 full category labels (expand:false now) have room without wrapping/clipping */
+    background-color: @bg0;
+    border:            1px;
+    border-color:     @border;
+    border-radius:    20px;
+    padding:          20px;
+    location:         center;
+    anchor:           center;
+}
+
+mainbox {
+    children:          [ inputbar, catbar, listview ];
+    spacing:           14px;
+    background-color:  transparent;
+}
+
+/* ---- search bar ----
+ * AppGrid doesn't box the search field — icon + placeholder sit flush on
+ * the window bg, with a hairline separator below instead. No @bg1 box
+ * here on purpose (the old draft had one; dropped to match).
+ */
+inputbar {
+    background-color: transparent;
+    padding:          4px 2px 14px 2px;
+    border:           0px 0px 1px 0px;
+    border-color:     @border;
+    spacing:          10px;
+    children:         [ prompt, entry ];
+}
+prompt {
+    text-color: @fg1;
+}
+entry {
+    placeholder:       "Search apps…";
+    placeholder-color: @fg1;
+    text-color:        @fg0;
+}
+
+/* ---- category bar == mode-switcher (one button per Mode struct) ----
+ * mode-switcher itself has expand:false (sizes to its buttons' combined
+ * width, not the full row) and sits between two expand:true spacer
+ * boxes in `catbar` — the "dummy widget" centering trick from
+ * `man rofi-theme` ("Advanced box packing"). That's what centers the
+ * category row instead of it hugging the left edge.
+ */
+catbar {
+    expand:            false;   /* mainbox is vertical — without this catbar (a generic box) defaults to filling all leftover height down to the listview, and the selected button's fill stretches with it */
+    orientation:       horizontal;
+    children:          [ catbar-left, mode-switcher, catbar-right ];
+    margin:            2px 0 4px 0;
+    background-color:  transparent;
+}
+catbar-left {
+    expand: true;
+}
+catbar-right {
+    expand: true;
+}
+mode-switcher {
+    expand:            false;
+    spacing:           6px;
+    background-color:  transparent;
+}
+button {
+    expand:            false;   /* size to its own label instead of an equal 1/9th share of the bar — that's what was truncating "Accessories"/"Multimedia" etc. to "..." */
+    padding:           2px 8px;
+    margin-bottom:     6px;
+    border-radius:     10px;
+    text-color:        @fg1;
+    font:              "Inter Medium 11";
+}
+
+button normal.normal {
+    background-color:  @accent-bg2;
+}
+
+button selected.normal {
+    background-color: @accent-bg;
+    text-color:       @accent;
+}
+
+/* ---- app grid ---- */
+listview {
+    layout:            vertical;
+    columns:           5;
+    lines:             4;
+    spacing:           14px 18px;
+    fixed-height:      true;
+    background-color:  transparent;
+}
+element {
+    orientation:       vertical;
+    padding:           12px 6px;
+    border-radius:     14px;
+    background-color:  transparent;
+}
+element normal.normal {
+    text-color: @fg0;
+}
+element selected.normal {
+    background-color: @accent-bg;
+    text-color:       @accent;
+}
+element-icon {
+    size:              64px;
+    horizontal-align:  0.5;
+}
+element-text {
+    horizontal-align:  0.5;
+    text-color:        inherit;
+    font:              "Inter 10";
+    padding:           6px 0 0 0;
+}

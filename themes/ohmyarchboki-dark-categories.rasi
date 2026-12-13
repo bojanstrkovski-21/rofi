@@ -116,6 +116,7 @@ window {
     padding:          5;
     background-color: @bg;
     border:           0;
+    location:         north;
     anchor:           north;
     y-offset:         70px;
     width:            1400px;

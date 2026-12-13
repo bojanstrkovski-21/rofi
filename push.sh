@@ -52,15 +52,9 @@ read input
 git commit -m "$input"
 
 # Push the local files to github
-if grep -q main .git/config; then
-	echo "Using main"
-		git push -u origin main
-fi
-
-if grep -q master .git/config; then
-	echo "Using master"
-		git push -u origin master
-fi
+branch=$(git rev-parse --abbrev-ref HEAD)
+echo "Using $branch"
+git push -u origin "$branch"
 #git push -u origin main --force
 
 echo "################################################################"

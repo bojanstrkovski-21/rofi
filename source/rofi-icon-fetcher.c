@@ -26,6 +26,7 @@
  */
 
 /** The log domain of this Helper. */
+#include "glib.h"
 #define G_LOG_DOMAIN "Helpers.IconFetcher"
 
 #include "config.h"
@@ -101,6 +102,7 @@ static void rofi_icon_fetch_entry_free(gpointer data);
  * The icon fetcher internal state.
  */
 IconFetcher *rofi_icon_fetcher_data = NULL;
+char **icon_fallback_themes = NULL;
 
 static void rofi_icon_fetcher_load_thumbnailers(const gchar *path) {
   gchar *thumb_path = g_build_filename(path, "thumbnailers", NULL);
@@ -249,7 +251,7 @@ static gboolean rofi_icon_fetcher_create_thumbnail(const gchar *mime_type,
 static void rofi_icon_fetch_thread_pool_entry_remove(gpointer data) {
   IconFetcherEntry *entry = (IconFetcherEntry *)data;
   // Mark it in a way it should be re-fetched on next query?
-  entry->query_started = FALSE;
+  g_atomic_int_set(&entry->query_started, FALSE);
 }
 
 static void rofi_icon_fetch_entry_free(gpointer data) {
@@ -273,13 +275,14 @@ static void rofi_icon_fetch_entry_free(gpointer data) {
 void rofi_icon_fetcher_init(void) {
   g_assert(rofi_icon_fetcher_data == NULL);
 
-  static const gchar *const icon_fallback_themes[] = {"Adwaita", "gnome", NULL};
+  icon_fallback_themes = g_strsplit(config.fallback_icon_themes, ",", 0);
+
   const char *themes[2] = {config.icon_theme, NULL};
 
   rofi_icon_fetcher_data = g_malloc0(sizeof(IconFetcher));
 
-  rofi_icon_fetcher_data->xdg_context =
-      nk_xdg_theme_context_new(icon_fallback_themes, NULL);
+  rofi_icon_fetcher_data->xdg_context = nk_xdg_theme_context_new(
+      (const gchar *const *)icon_fallback_themes, NULL);
   nk_xdg_theme_preload_themes_icon(rofi_icon_fetcher_data->xdg_context, themes);
 
   rofi_icon_fetcher_data->icon_cache_uid =
@@ -338,6 +341,9 @@ void rofi_icon_fetcher_destroy(void) {
                  NULL);
   g_list_free(rofi_icon_fetcher_data->supported_extensions);
   g_free(rofi_icon_fetcher_data);
+
+  // Context is free'ed above, so it should be save to deallocate.
+  g_strfreev(icon_fallback_themes);
 }
 
 /*
@@ -541,7 +547,7 @@ static void rofi_icon_fetcher_worker(thread_state *sdata,
     gchar *entry_name = &sentry->entry->name[12];
 
     if (strcmp(entry_name, "") == 0) {
-      sentry->query_done = TRUE;
+      g_atomic_int_set(&sentry->query_done, TRUE);
       rofi_view_reload();
       return;
     }
@@ -670,8 +676,9 @@ static void rofi_icon_fetcher_worker(thread_state *sdata,
     pango_cairo_show_layout(cr, layout);
     g_object_unref(layout);
     cairo_destroy(cr);
-    sentry->surface = surface;
-    sentry->query_done = TRUE;
+    // force ordering.
+    g_atomic_pointer_set(&sentry->surface, surface);
+    g_atomic_int_set(&sentry->query_done, TRUE);
     rofi_view_reload();
     return;
 
@@ -690,7 +697,7 @@ static void rofi_icon_fetcher_worker(thread_state *sdata,
             helper_get_theme_path(sentry->entry->name, exts2, NULL);
       }
       if (icon_path_ == NULL) {
-        sentry->query_done = TRUE;
+        g_atomic_int_set(&sentry->query_done, TRUE);
         rofi_view_reload();
         return;
       }
@@ -743,9 +750,10 @@ static void rofi_icon_fetcher_worker(thread_state *sdata,
     g_object_unref(pb);
   }
 
-  sentry->surface = icon_surf;
+  // Force ordering.
+  g_atomic_pointer_set(&sentry->surface, icon_surf);
+  g_atomic_int_set(&sentry->query_done, TRUE);
   g_free(icon_path_);
-  sentry->query_done = TRUE;
   rofi_view_reload();
 }
 
@@ -766,7 +774,8 @@ uint32_t rofi_icon_fetcher_query_advanced(const char *name, const int wsize,
     sentry = iter->data;
     if (sentry->wsize == wsize && sentry->hsize == hsize &&
         sentry->scale == scale) {
-      if (!sentry->query_started) {
+      if (!g_atomic_int_get(&sentry->query_started)) {
+        g_atomic_int_set(&sentry->query_started, TRUE);
         g_thread_pool_push(tpool, sentry, NULL);
       }
       return sentry->uid;
@@ -781,7 +790,7 @@ uint32_t rofi_icon_fetcher_query_advanced(const char *name, const int wsize,
   sentry->scale = scale;
   sentry->entry = entry;
   sentry->query_done = FALSE;
-  sentry->query_started = TRUE;
+  g_atomic_int_set(&sentry->query_started, TRUE);
   sentry->surface = NULL;
 
   entry->sizes = g_list_prepend(entry->sizes, sentry);
@@ -812,7 +821,8 @@ uint32_t rofi_icon_fetcher_query(const char *name, const int size) {
     sentry = iter->data;
     if (sentry->wsize == size && sentry->hsize == size &&
         sentry->scale == scale) {
-      if (!sentry->query_started) {
+      if (!g_atomic_int_get(&sentry->query_started)) {
+        g_atomic_int_set(&sentry->query_started, TRUE);
         g_thread_pool_push(tpool, sentry, NULL);
       }
       return sentry->uid;
@@ -827,7 +837,7 @@ uint32_t rofi_icon_fetcher_query(const char *name, const int size) {
   sentry->scale = scale;
   sentry->entry = entry;
   sentry->query_done = FALSE;
-  sentry->query_started = TRUE;
+  g_atomic_int_set(&sentry->query_started, TRUE);
   sentry->surface = NULL;
 
   entry->sizes = g_list_prepend(entry->sizes, sentry);
@@ -859,8 +869,18 @@ gboolean rofi_icon_fetcher_get_ex(const uint32_t uid,
       rofi_icon_fetcher_data->icon_cache_uid, GINT_TO_POINTER(uid));
   *surface = NULL;
   if (sentry) {
-    *surface = sentry->surface;
-    return sentry->query_done;
+    if (g_atomic_int_get(&sentry->query_done)) {
+      *surface = g_atomic_pointer_get(&sentry->surface);
+      return TRUE;
+    }
+    // If query not started, re-start it.
+    if (!g_atomic_int_get(&sentry->query_started)) {
+      g_info("Restart query: %u", uid);
+      g_atomic_int_set(&sentry->query_started, TRUE);
+      g_thread_pool_push(tpool, sentry, NULL);
+    }
+    *surface = g_atomic_pointer_get(&sentry->surface);
+    return FALSE;
   }
   g_warning("Querying an non-existing uid");
   return FALSE;

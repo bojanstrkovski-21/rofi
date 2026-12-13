@@ -635,6 +635,19 @@ unsigned int listview_get_selected(listview *lv) {
   return 0;
 }
 
+unsigned int listview_get_element_pitch(listview *lv,
+                                        RofiOrientation orientation) {
+  if (lv == NULL || lv->boxes == NULL || lv->cur_elements == 0) {
+    return 0;
+  }
+  if (orientation == ROFI_ORIENTATION_HORIZONTAL) {
+    return widget_get_width(WIDGET(lv->boxes[0].box)) +
+           distance_get_pixel(lv->spacing, ROFI_ORIENTATION_HORIZONTAL);
+  }
+  return lv->element_height +
+         distance_get_pixel(lv->spacing, ROFI_ORIENTATION_VERTICAL);
+}
+
 void listview_set_selected(listview *lv, unsigned int selected) {
   if (lv == NULL) {
     return;
@@ -786,7 +799,9 @@ listview *listview_create(widget *parent, const char *name,
   lv->widget.find_mouse_target = listview_find_mouse_target;
   lv->widget.trigger_action = listview_trigger_action;
   lv->widget.get_desired_height = listview_get_desired_height;
-  lv->eh = eh;
+  // Maximum of 128 'line height'. To stop passing huge numbers, causing large
+  // stack size.
+  lv->eh = MIN(eh, 128);
 
   lv->emode = PANGO_ELLIPSIZE_END;
   lv->scrollbar = scrollbar_create(WIDGET(lv), "scrollbar");

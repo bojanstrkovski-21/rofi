@@ -191,6 +191,15 @@ void cairo_image_surface_blur(cairo_surface_t *surface, int radius,
   const int width = cairo_image_surface_get_width(surface);
   const int height = cairo_image_surface_get_height(surface);
   const int stride = cairo_image_surface_get_stride(surface);
+  if (radius > (height / 2)) {
+    radius = height / 2 - 1;
+  }
+  if (radius > (width / 2)) {
+    radius = width / 2 - 1;
+  }
+  if (radius < 1) {
+    return;
+  }
 
   if (format == CAIRO_FORMAT_ARGB32) {
     channels = 4;
@@ -394,8 +403,8 @@ char *window_get_text_prop(xcb_window_t w, xcb_atom_t atom) {
     if (xcb_get_property_value_length(r) > 0) {
       char *str = NULL;
       if (r->type == netatoms[UTF8_STRING]) {
-        str = g_strndup(xcb_get_property_value(r),
-                        xcb_get_property_value_length(r));
+        str = rofi_force_utf8(xcb_get_property_value(r),
+                              xcb_get_property_value_length(r));
       } else if (r->type == netatoms[STRING]) {
         str = rofi_latin_to_utf8_strdup(xcb_get_property_value(r),
                                         xcb_get_property_value_length(r));
@@ -920,6 +929,10 @@ static int monitor_active_from_id_focused(int mon_id, workarea *mon) {
   return retv;
 }
 static int monitor_active_from_id(int mon_id, workarea *mon) {
+  if (xcb == NULL || xcb->screen == NULL) {
+    g_warning("XCB structure is uninitialized, monitor info not available.");
+    return FALSE;
+  }
   xcb_window_t root = xcb->screen->root;
   int x, y;
   if (mon == NULL) {
@@ -1304,8 +1317,7 @@ static void main_loop_x11_event_handler_view(xcb_generic_event_t *event) {
           .requestor = req->requestor,
           .selection = req->selection,
           .target = req->target,
-          .property = XCB_ATOM_NONE,
-      };
+          .property = XCB_ATOM_NONE};
       // If no clipboard, we return NONE.
       if (xcb->clipboard) {
         // Request for UTF-8
@@ -1763,7 +1775,7 @@ static gboolean xcb_display_setup(GMainLoop *main_loop, NkBindings *bindings) {
 
   uint32_t val[] = {XCB_EVENT_MASK_SUBSTRUCTURE_NOTIFY};
   xcb_change_window_attributes(xcb->connection, xcb_stuff_get_root_window(),
-		  XCB_CW_EVENT_MASK, val);
+                               XCB_CW_EVENT_MASK, val);
   // startup not.
   xcb->sndisplay =
       sn_xcb_display_new(xcb->connection, error_trap_push, error_trap_pop);

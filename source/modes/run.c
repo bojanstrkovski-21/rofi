@@ -190,12 +190,12 @@ static RunEntry *get_apps_external(RunEntry *retv, unsigned int *length,
     if (inp) {
       char *buffer = NULL;
       size_t buffer_length = 0;
-
-      while (getline(&buffer, &buffer_length, inp) > 0) {
+      ssize_t l = 0;
+      while ((l = getline(&buffer, &buffer_length, inp)) > 0) {
         int found = 0;
         // Filter out line-end.
-        if (buffer[strlen(buffer) - 1] == '\n') {
-          buffer[strlen(buffer) - 1] = '\0';
+        if (buffer[l - 1] == '\n') {
+          buffer[l - 1] = '\0';
         }
 
         // This is a nice little penalty, but doable? time will tell.
@@ -218,6 +218,7 @@ static RunEntry *get_apps_external(RunEntry *retv, unsigned int *length,
         retv[(*length)].icon = NULL;
         retv[(*length)].icon_fetch_uid = 0;
         retv[(*length)].icon_fetch_size = 0;
+        retv[(*length)].icon_fetch_scale = 0;
 
         (*length)++;
       }
@@ -236,6 +237,7 @@ static RunEntry *get_apps_external(RunEntry *retv, unsigned int *length,
   retv[(*length)].icon = NULL;
   retv[(*length)].icon_fetch_uid = 0;
   retv[(*length)].icon_fetch_size = 0;
+  retv[(*length)].icon_fetch_scale = 0;
   return retv;
 }
 
@@ -357,12 +359,14 @@ static RunEntry *get_apps(unsigned int *length) {
         retv[(*length)].icon = NULL;
         retv[(*length)].icon_fetch_uid = 0;
         retv[(*length)].icon_fetch_size = 0;
+        retv[(*length)].icon_fetch_scale = 0;
         retv[(*length) + 1].entry = NULL;
         retv[(*length) + 1].exec = NULL;
         retv[(*length) + 1].from_history = FALSE;
         retv[(*length) + 1].icon = NULL;
         retv[(*length) + 1].icon_fetch_uid = 0;
         retv[(*length) + 1].icon_fetch_size = 0;
+        retv[(*length) + 1].icon_fetch_scale = 0;
         (*length)++;
       }
 

@@ -29,14 +29,7 @@
 #define G_LOG_DOMAIN "View"
 
 #include <config.h>
-#include <errno.h>
-#include <locale.h>
-#include <signal.h>
 #include <stdint.h>
-#include <stdio.h>
-#include <stdlib.h>
-#include <string.h>
-#include <time.h>
 #include <unistd.h>
 
 #include <cairo.h>
@@ -47,9 +40,7 @@
 
 #include "display.h"
 #include "helper-theme.h"
-#include "helper.h"
 #include "mode.h"
-#include "modes/modes.h"
 
 #include "view-internal.h"
 #include "view.h"
@@ -197,26 +188,26 @@ static void window_update_size_with_outside_click(RofiViewState *state,
     WlState.menu_y = offset_y;
     break;
   case WL_NORTH_EAST:
-    WlState.menu_x = WlState.surface_width - WlState.menu_width - offset_x;
+    WlState.menu_x = WlState.surface_width - WlState.menu_width + offset_x;
     WlState.menu_y = offset_y;
     break;
   case WL_EAST:
-    WlState.menu_x = WlState.surface_width - WlState.menu_width - offset_x;
+    WlState.menu_x = WlState.surface_width - WlState.menu_width + offset_x;
     WlState.menu_y =
         (WlState.surface_height - WlState.menu_height) / 2 + offset_y;
     break;
   case WL_SOUTH_EAST:
-    WlState.menu_x = WlState.surface_width - WlState.menu_width - offset_x;
-    WlState.menu_y = WlState.surface_height - WlState.menu_height - offset_y;
+    WlState.menu_x = WlState.surface_width - WlState.menu_width + offset_x;
+    WlState.menu_y = WlState.surface_height - WlState.menu_height + offset_y;
     break;
   case WL_SOUTH:
     WlState.menu_x =
         (WlState.surface_width - WlState.menu_width) / 2 + offset_x;
-    WlState.menu_y = WlState.surface_height - WlState.menu_height - offset_y;
+    WlState.menu_y = WlState.surface_height - WlState.menu_height + offset_y;
     break;
   case WL_SOUTH_WEST:
     WlState.menu_x = offset_x;
-    WlState.menu_y = WlState.surface_height - WlState.menu_height - offset_y;
+    WlState.menu_y = WlState.surface_height - WlState.menu_height + offset_y;
     break;
   case WL_WEST:
     WlState.menu_x = offset_x;
@@ -284,6 +275,10 @@ static void wayland_rofi_view_ping_mouse(RofiViewState *state) { (void)state; }
 static gboolean wayland_rofi_view_reload_idle(G_GNUC_UNUSED gpointer data) {
   RofiViewState *state = rofi_view_get_active();
 
+  /* Clear before refiltering: a reload signalled during the pass, such as a
+   * finished icon fetch, would otherwise coalesce into it and be lost. */
+  WlState.idle_timeout = 0;
+
   if (state) {
     // For UI update on this.
     if (state->tb_total_rows) {
@@ -296,7 +291,6 @@ static gboolean wayland_rofi_view_reload_idle(G_GNUC_UNUSED gpointer data) {
 
     rofi_view_maybe_update(state);
   }
-  WlState.idle_timeout = 0;
   return G_SOURCE_REMOVE;
 }
 
@@ -427,6 +421,9 @@ static void wayland_rofi_view_update(RofiViewState *state, gboolean qr) {
 
   if (state->pool == NULL) {
     state->pool = display_buffer_pool_new(buffer_width, buffer_height);
+    if (state->pool == NULL) {
+      return;
+    }
   }
 
   cairo_surface_t *surface = display_buffer_pool_get_next_buffer(state->pool);

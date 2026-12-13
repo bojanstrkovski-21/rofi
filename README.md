@@ -61,6 +61,7 @@ Previews:
 **Please match the documentation and scripts to the version of rofi used**
 
 - [next version](https://github.com/davatorium/rofi)
+- [2.1.0](https://github.com/davatorium/rofi/tree/2.1.0)
 - [2.0.0](https://github.com/davatorium/rofi/tree/2.0.0)
 - [1.7.9](https://github.com/davatorium/rofi/tree/1.7.9)
 - [1.7.8](https://github.com/davatorium/rofi/tree/1.7.8)
@@ -375,4 +376,6 @@ preferred location for discussions.
 
 ### Stargazers over time
 
-[![Stargazers over time](https://starchart.cc/davatorium/rofi.svg)](https://starchart.cc/davatorium/rofi)
+## Star History
+
+[![Star History Chart](https://star-history.dera.page/svg?repos=davatorium/rofi&legend=bottom-right)](https://star-history.dera.page/davatorium/rofi?legend=bottom-right)

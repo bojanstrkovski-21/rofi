@@ -863,11 +863,14 @@ char *rofi_force_utf8(const gchar *data, ssize_t length) {
   if (data == NULL) {
     return NULL;
   }
+  if (length < 0) {
+    length = strlen(data);
+  }
   const char *end;
   GString *string;
 
   if (g_utf8_validate(data, length, &end)) {
-    return g_memdup2(data, length + 1);
+    return g_strndup(data, length);
   }
   string = g_string_sized_new(length + 16);
 
@@ -1340,6 +1343,50 @@ int rofi_scorer_fzf_v2_evaluate(const char *pattern, glong plen,
   return result;
 }
 
+/** fzf's util.AsUint16. */
+static guint16 rofi_scorer_fzf_v2_as_uint16(int val) {
+  if (val > G_MAXUINT16) {
+    return G_MAXUINT16;
+  }
+  if (val < 0) {
+    return 0;
+  }
+  return (guint16)val;
+}
+
+/** Code points in `str` ignoring surrounding whitespace; fzf's TrimLength(). */
+static guint16 rofi_scorer_fzf_v2_trim_length(const char *str) {
+  const char *first = str;
+  while (*first != '\0' && g_unichar_isspace(g_utf8_get_char(first))) {
+    first = g_utf8_next_char(first);
+  }
+  const char *last = first + strlen(first);
+  while (last > first) {
+    const char *prev = g_utf8_prev_char(last);
+    if (!g_unichar_isspace(g_utf8_get_char(prev))) {
+      break;
+    }
+    last = prev;
+  }
+  return rofi_scorer_fzf_v2_as_uint16((int)g_utf8_strlen(first, last - first));
+}
+
+int rofi_scorer_fzf_v2_sort_key(int score, const char *str) {
+  /* fzf compares a [4]uint16 tuple (Result.points in src/result.go) from the
+   * most significant element down; its default scheme fills the top two with
+   * MaxUint16 - AsUint16(score) and TrimLength() ({byScore, byLength} in
+   * parseScheme, src/options.go), and leaves the rest zero. Packing those two
+   * into one integer compares the same.
+   *
+   * The length gets 15 bits rather than fzf's 16 to keep the widest key at
+   * G_MAXINT: it then fits the int the weight is stored in, and no difference
+   * between keys overflows. Nothing is lost, as the scorer rejects anything
+   * over FUZZY_SCORER_MAX_LENGTH. */
+  guint32 by_score = G_MAXUINT16 - rofi_scorer_fzf_v2_as_uint16(score);
+  guint32 by_length = MIN(rofi_scorer_fzf_v2_trim_length(str), 0x7FFF);
+  return (int)((by_score << 15) | by_length);
+}
+
 /**
  * @param a    UTF-8 string to compare
  * @param b    UTF-8 string to compare
@@ -1354,8 +1401,20 @@ int rofi_scorer_fzf_v2_evaluate(const char *pattern, glong plen,
 int utf8_strncmp(const char *a, const char *b, size_t n) {
   char *na = g_utf8_normalize(a, -1, G_NORMALIZE_ALL_COMPOSE);
   char *nb = g_utf8_normalize(b, -1, G_NORMALIZE_ALL_COMPOSE);
-  *g_utf8_offset_to_pointer(na, n) = '\0';
-  *g_utf8_offset_to_pointer(nb, n) = '\0';
+  if (na == NULL && nb == NULL)
+    return 0;
+  if (na == NULL) {
+    g_free(nb);
+    return -1;
+  }
+  if (nb == NULL) {
+    g_free(na);
+    return 1;
+  }
+  size_t la = MIN(n, (size_t)g_utf8_strlen(na, -1));
+  size_t lb = MIN(n, (size_t)g_utf8_strlen(nb, -1));
+  *g_utf8_offset_to_pointer(na, la) = '\0';
+  *g_utf8_offset_to_pointer(nb, lb) = '\0';
   int r = g_utf8_collate(na, nb);
   g_free(na);
   g_free(nb);
@@ -1547,8 +1606,6 @@ char *helper_get_theme_path(const char *file, const char **ext,
     }
   }
   if (ext_found) {
-    filename = rofi_expand_path(file);
-
     char *retv = helper_get_theme_path_check_file(filename, parent_file);
     if (retv) {
       g_free(filename);

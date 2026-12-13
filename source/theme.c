@@ -304,7 +304,7 @@ static void rofi_theme_print_distance_unit(RofiDistanceUnit *unit) {
 
   if (unit->modtype == ROFI_DISTANCE_MODIFIER_NONE) {
     if (unit->type == ROFI_PU_PX) {
-      printf("%upx ", (unsigned int)unit->distance);
+      printf("%dpx ", (int)unit->distance);
     } else if (unit->type == ROFI_PU_MM) {
       printf_double(unit->distance);
       fputs("mm ", stdout);
@@ -1599,7 +1599,9 @@ void rofi_theme_parse_process_links(void) {
 }
 
 void rofi_theme_parse_process_conditionals(void) {
-  workarea mon;
+  workarea mon = {
+      0,
+  };
   monitor_active(&mon);
   rofi_theme_parse_process_conditionals_int(mon, rofi_theme);
 }

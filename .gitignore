@@ -3,8 +3,9 @@
 /.vscode/
 
 # Arch package build directory
-#Build-arch/*
-#!Build-arch/PKGBUILD
+Build-arch/*
+!Build-arch/PKGBUILD
+!Build-arch/build-pkg.sh
 
 # I want to ignore log files
 *.log
